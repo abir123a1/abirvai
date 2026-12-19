@@ -198,14 +198,42 @@
       fileName.textContent = f.name;
     });
 
-    document.getElementById('verifyForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!photoFile.files[0]) {
-        alert('দয়া করে একটি JPG/PNG ছবি নির্বাচন করুন।');
-        return;
-      }
-      alert('ডেমো ফর্ম সাবমিট হয়েছে। লাইভ প্রসেসিংয়ের জন্য ব্যাকএন্ড API যুক্ত করতে হবে।');
+    document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const token = document.getElementById('token').value.trim();
+  const photo = photoFile.files[0];
+  const qrImg = qrFile.files[0];
+
+  if (!token) {
+    alert('দয়া করে QR টোকেন দিন বা QR ছবি আপলোড করুন।');
+    return;
+  }
+  if (!photo) {
+    alert('দয়া করে একটি JPG/PNG ছবি নির্বাচন করুন।');
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('token', token);
+  formData.append('photo', photo);
+  if (qrImg) formData.append('qr_image', qrImg);
+
+  const btn = e.target.querySelector('.submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'যাচাই হচ্ছে...';
+
+  try {
+    const res = await fetch('https://YOUR-API-ENDPOINT/verify', {
+      method: 'POST',
+      body: formData
     });
-  </script>
-</body>
-</html>
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'ভেরিফিকেশন ব্যর্থ হয়েছে');
+    alert(data.message || 'সফলভাবে সাবমিট হয়েছে!');
+  } catch (err) {
+    alert('সমস্যা হয়েছে: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'সাবমিট করুন';
+  }
+});
