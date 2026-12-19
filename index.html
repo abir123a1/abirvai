@@ -337,7 +337,7 @@
     const imgData = ctx.getImageData(0, 0, w, h);
     const code = jsQR(imgData.data, w, h, { inversionAttempts: "attemptBoth" });
     if (code && code.data) {
-      qrToken.value = code.data;
+      qrToken.value = code.data.trim();
       statusMsg.textContent = "QR ছবি থেকে টোকেন অটো যুক্ত হয়েছে।";
       return;
     }
