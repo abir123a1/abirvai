@@ -1,41 +1,36 @@
-<form id="paymentForm">
-  <input type="text" name="reference" placeholder="রেফারেন্স / ট্রানজেকশন আইডি" required />
-  <button type="submit">সাবমিট করুন</button>
-</form>
-<div id="statusMsg" style="display:none; margin-top:12px;"></div>
+<input type="file" id="qrFile" accept="image/png,image/jpeg">
+<textarea id="qrToken" placeholder="QR টোকেন পেস্ট করুন"></textarea>
 
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
-  const WORKER_URL = "https://YOUR_WORKER_URL.workers.dev";
-  const form = document.getElementById("paymentForm");
-  const statusMsg = document.getElementById("statusMsg");
+  const fileInput = document.getElementById('qrFile');
+  const tokenBox = document.getElementById('qrToken');
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = form.querySelector("button[type='submit']");
-    btn.disabled = true;
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
 
-    const payload = Object.fromEntries(new FormData(form).entries());
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
 
-    try {
-      const res = await fetch(WORKER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => ({}));
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
 
-      statusMsg.style.display = "block";
-      if (res.ok && data.ok) {
-        statusMsg.textContent = data.message || "সফলভাবে সাবমিট হয়েছে।";
-        form.reset();
-      } else {
-        statusMsg.textContent = data.message || "সাবমিট করা যায়নি, আবার চেষ্টা করুন।";
-      }
-    } catch {
-      statusMsg.style.display = "block";
-      statusMsg.textContent = "নেটওয়ার্ক সমস্যা হয়েছে।";
-    } finally {
-      btn.disabled = false;
-    }
+        if (code) {
+          tokenBox.value = code.data;
+        } else {
+          alert('QR কোড পড়া যায়নি, পরিষ্কার ছবি দিন।');
+        }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
   });
 </script>
