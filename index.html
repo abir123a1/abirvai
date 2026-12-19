@@ -1,239 +1,41 @@
-<!DOCTYPE html>
-<html lang="bn">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>abir - QR Verification</title>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #f3f4f6; color: #111827; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; background: #fff; border-bottom: 1px solid #e5e7eb;
-      position: sticky; top: 0; z-index: 10;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
-    .badge-check {
-      width: 20px; height: 20px; border-radius: 999px; background: #2563eb;
-      color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
-    }
-    .right-box { display: flex; align-items: center; gap: 10px; }
-    .balance {
-      background: #4f46e5; color: #fff; padding: 6px 12px;
-      border-radius: 999px; font-size: 13px; font-weight: 600;
-    }
-    .avatar {
-      width: 34px; height: 34px; border-radius: 999px; background: #fde68a;
-      display: flex; align-items: center; justify-content: center; font-weight: 700;
-    }
-    .container { max-width: 480px; margin: 16px auto; padding: 0 12px 88px; }
-    .tab-pill {
-      display: inline-block; background: #fff; padding: 10px 16px;
-      border-radius: 10px 10px 0 0; font-weight: 600; font-size: 14px;
-      border: 1px solid #e5e7eb; border-bottom: none;
-    }
-    .card {
-      background: #fff; border: 1px solid #e5e7eb; border-radius: 0 12px 12px 12px;
-      padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    }
-    .info-box {
-      background: #eef2ff; border: 1px solid #c7d2fe; color: #1e3a8a;
-      padding: 12px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5;
-      margin-bottom: 16px;
-    }
-    label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
-    .req { color: #dc2626; }
-    textarea {
-      width: 100%; min-height: 110px; border: 1px solid #d1d5db; border-radius: 10px;
-      padding: 10px 12px; font-size: 14px; resize: vertical;
-    }
-    .hint { font-size: 12px; color: #6b7280; margin-top: 6px; margin-bottom: 14px; }
-    .status { font-size: 12px; margin-top: -8px; margin-bottom: 12px; color: #047857; font-weight: 600; }
-    .dropzone {
-      border: 2px dashed #9ca3af; border-radius: 12px; padding: 20px 14px;
-      text-align: center; color: #4b5563; font-size: 13px; cursor: pointer;
-      margin-bottom: 16px; background: #f9fafb;
-    }
-    .file-row {
-      display: flex; align-items: center; border: 1px solid #d1d5db;
-      border-radius: 10px; overflow: hidden; font-size: 13px;
-    }
-    .file-btn {
-      background: #e5e7eb; padding: 10px 14px; font-weight: 600; cursor: pointer; border: none;
-    }
-    .file-name { padding: 10px 12px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .notice {
-      margin-top: 16px; background: #d1fae5; color: #065f46;
-      padding: 12px 14px; border-radius: 10px; font-size: 13px; font-weight: 600;
-    }
-    .submit-btn {
-      width: 100%; margin-top: 14px; background: #2563eb; color: #fff;
-      border: none; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer;
-    }
-    .tg-fab {
-      position: fixed; right: 16px; bottom: 18px; background: #229ed9; color: #fff;
-      text-decoration: none; padding: 11px 16px; border-radius: 999px;
-      font-weight: 700; font-size: 13px; box-shadow: 0 6px 16px rgba(0,0,0,0.18);
-    }
-    .preview-img { max-width: 100%; max-height: 180px; margin-top: 10px; border-radius: 8px; display: none; margin-left: auto; margin-right: auto; }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <span id="menuBtn" style="cursor:pointer;font-size:20px;">&#9776;</span>
-      <span>abir</span>
-      <span class="badge-check">&#10003;</span>
-    </div>
-    <div class="right-box">
-      <span class="balance">181.00 &#2547;</span>
-      <span class="avatar">A</span>
-    </div>
-  </header>
+<form id="paymentForm">
+  <input type="text" name="reference" placeholder="রেফারেন্স / ট্রানজেকশন আইডি" required />
+  <button type="submit">সাবমিট করুন</button>
+</form>
+<div id="statusMsg" style="display:none; margin-top:12px;"></div>
 
-  <main class="container">
-    <div class="tab-pill">&#8593; নিজের ছবি আপলোড (ফ্রি)</div>
-    <section class="card">
-      <div class="info-box">
-        <strong>i</strong> এই অপশনে কোনো NID তথ্য লাগবে না — আপনি নিজে একটা ছবি আপলোড করবেন, সেটাই QR এর বিপরীতে ভেরিফাই করা হবে।
-      </div>
+<script>
+  const WORKER_URL = "https://YOUR_WORKER_URL.workers.dev";
+  const form = document.getElementById("paymentForm");
+  const statusMsg = document.getElementById("statusMsg");
 
-      <form id="verifyForm">
-        <label for="token">QR টোকেন <span class="req">*</span></label>
-        <textarea id="token" placeholder="QR টোকেন পেস্ট করুন অথবা নিচে QR ছবি দিলে অটো আসবে" required></textarea>
-        <div id="qrStatus" class="status"></div>
-        <div class="hint">QR টোকেনটি সাধারণত বড় হয়, সম্পূর্ণ টোকেনটি পেস্ট করুন</div>
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector("button[type='submit']");
+    btn.disabled = true;
 
-        <div class="dropzone" id="qrDrop">
-          <div style="font-size:22px;margin-bottom:6px;">&#9638;</div>
-          QR এর ছবি এখানে ড্র্যাগ করে ছাড়ুন অথবা ক্লিক করে বাছাই করুন
-          <input type="file" id="qrFile" accept="image/*" hidden />
-          <img id="qrPreview" class="preview-img" alt="QR Preview" />
-        </div>
+    const payload = Object.fromEntries(new FormData(form).entries());
 
-        <label>ছবি আপলোড করুন <span class="req">*</span></label>
-        <div class="file-row">
-          <button type="button" class="file-btn" id="chooseBtn">Choose File</button>
-          <span class="file-name" id="fileName">No file chosen</span>
-          <input type="file" id="photoFile" accept="image/jpeg,image/png" hidden />
-        </div>
-        <div class="hint">শুধু JPG/PNG, সর্বোচ্চ ৫ এমবি</div>
-
-        <div class="notice">
-          &#127873; এই ফিচারটি সম্পূর্ণ ফ্রি — কোনো টাকা কাটা হবে না।
-        </div>
-        <button type="submit" class="submit-btn">সাবমিট করুন</button>
-      </form>
-    </section>
-  </main>
-
-  <a class="tg-fab" href="https://t.me/" target="_blank" rel="noopener">টেলিগ্রাম চ্যানেলে যুক্ত হন</a>
-
-  <script>
-    const qrDrop = document.getElementById('qrDrop');
-    const qrFile = document.getElementById('qrFile');
-    const qrPreview = document.getElementById('qrPreview');
-    const tokenInput = document.getElementById('token');
-    const qrStatus = document.getElementById('qrStatus');
-    const chooseBtn = document.getElementById('chooseBtn');
-    const photoFile = document.getElementById('photoFile');
-    const fileName = document.getElementById('fileName');
-
-    function decodeQRFromImage(img) {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      const maxSide = 1200;
-      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      if (typeof jsQR !== 'function') {
-        qrStatus.style.color = '#b45309';
-        qrStatus.textContent = 'QR রিডার লোড হয়নি—ইন্টারনেট চেক করে ম্যানুয়ালি টোকেন পেস্ট করুন।';
-        return;
-      }
-
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(imageData.data, imageData.width, imageData.height, {
-        inversionAttempts: 'attemptBoth'
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
+      const data = await res.json().catch(() => ({}));
 
-      if (code && code.data) {
-        tokenInput.value = code.data;
-        qrStatus.style.color = '#047857';
-        qrStatus.textContent = 'QR থেকে টোকেন অটো বসানো হয়েছে।';
+      statusMsg.style.display = "block";
+      if (res.ok && data.ok) {
+        statusMsg.textContent = data.message || "সফলভাবে সাবমিট হয়েছে।";
+        form.reset();
       } else {
-        qrStatus.style.color = '#dc2626';
-        qrStatus.textContent = 'এই QR ছবিটি স্পষ্টভাবে পড়া যায়নি—পরিষ্কার ছবি দিন বা টোকেন পেস্ট করুন।';
+        statusMsg.textContent = data.message || "সাবমিট করা যায়নি, আবার চেষ্টা করুন।";
       }
+    } catch {
+      statusMsg.style.display = "block";
+      statusMsg.textContent = "নেটওয়ার্ক সমস্যা হয়েছে।";
+    } finally {
+      btn.disabled = false;
     }
-
-    qrDrop.addEventListener('click', () => qrFile.click());
-    qrFile.addEventListener('change', () => {
-      const f = qrFile.files[0];
-      if (!f) return;
-      const url = URL.createObjectURL(f);
-      qrStatus.style.color = '#4b5563';
-      qrStatus.textContent = 'QR স্ক্যান হচ্ছে...';
-      qrPreview.onload = () => {
-        decodeQRFromImage(qrPreview);
-        URL.revokeObjectURL(url);
-      };
-      qrPreview.src = url;
-      qrPreview.style.display = 'block';
-    });
-
-    chooseBtn.addEventListener('click', () => photoFile.click());
-    photoFile.addEventListener('change', () => {
-      const f = photoFile.files[0];
-      if (!f) return;
-      if (f.size > 5 * 1024 * 1024) {
-        alert('ফাইলটি ৫ এমবির বেশি হতে পারবে না।');
-        photoFile.value = '';
-        fileName.textContent = 'No file chosen';
-        return;
-      }
-      fileName.textContent = f.name;
-    });
-
-    document.getElementById('verifyForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const token = document.getElementById('token').value.trim();
-  const photo = photoFile.files[0];
-  const qrImg = qrFile.files[0];
-
-  if (!token) {
-    alert('দয়া করে QR টোকেন দিন বা QR ছবি আপলোড করুন।');
-    return;
-  }
-  if (!photo) {
-    alert('দয়া করে একটি JPG/PNG ছবি নির্বাচন করুন।');
-    return;
-  }
-
-  const formData = new FormData();
-  formData.append('token', token);
-  formData.append('photo', photo);
-  if (qrImg) formData.append('qr_image', qrImg);
-
-  const btn = e.target.querySelector('.submit-btn');
-  btn.disabled = true;
-  btn.textContent = 'যাচাই হচ্ছে...';
-
-  try {
-    const res = await fetch('https://YOUR-API-ENDPOINT/verify', {
-      method: 'POST',
-      body: formData
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'ভেরিফিকেশন ব্যর্থ হয়েছে');
-    alert(data.message || 'সফলভাবে সাবমিট হয়েছে!');
-  } catch (err) {
-    alert('সমস্যা হয়েছে: ' + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'সাবমিট করুন';
-  }
-});
+  });
+</script>
