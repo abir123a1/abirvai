@@ -209,3 +209,39 @@
   </script>
 </body>
 </html>
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const token = tokenBox.value.trim();
+  const photo = document.getElementById("photoInput")?.files?.[0];
+  const qrFile = qrInput?.files?.[0];
+
+  if (!token) {
+    setStatus("আগে QR টোকেন দিন বা QR ছবি আপলোড করুন।");
+    tokenBox.focus();
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append("qr_token", token);
+  if (qrFile) fd.append("qr_image", qrFile);
+  if (photo) fd.append("photo", photo);
+
+  try {
+    setStatus("সার্ভারে পাঠানো হচ্ছে...");
+    const res = await fetch("https://YOUR-BACKEND-DOMAIN/api/verify", {
+      method: "POST",
+      body: fd
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setStatus(data.message || `সার্ভার ত্রুটি (${res.status})`);
+      return;
+    }
+
+    setStatus(data.message || "সফলভাবে সাবমিট হয়েছে।");
+  } catch (err) {
+    setStatus("নেটওয়ার্ক বা CORS সমস্যা: API সংযোগ যাচাই করুন।");
+  }
+});
