@@ -209,3 +209,202 @@
   </script>
 </body>
 </html>
+.result-card {
+  margin-top: 14px;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #064e3b;
+  display: none;
+}
+
+.result-card.show {
+  display: block;
+}
+
+.result-card.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.result-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.result-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.result-card.error .result-badge {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  font-size: 0.88rem;
+}
+
+.result-item {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.result-item span {
+  display: block;
+  font-size: 0.76rem;
+  opacity: 0.75;
+  margin-bottom: 2px;
+}
+
+.result-json {
+  margin-top: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+<div id="resultCard" class="result-card" aria-live="polite">
+  <div class="result-head">
+    <div id="resultTitle" class="result-title">সফলভাবে সাবমিট হয়েছে</div>
+    <div id="resultBadge" class="result-badge">200 OK</div>
+  </div>
+  <div id="resultGrid" class="result-grid"></div>
+  <pre id="resultJson" class="result-json"></pre>
+</div>
+const API_URL = "https://YOUR-WORKER-NAME.workers.dev"; // আপনার আসল workers.dev লিংক দিন
+
+const resultCard = document.getElementById("resultCard");
+const resultTitle = document.getElementById("resultTitle");
+const resultBadge = document.getElementById("resultBadge");
+const resultGrid = document.getElementById("resultGrid");
+const resultJson = document.getElementById("resultJson");
+
+function formatBytes(bytes) {
+  if (!bytes) return "0 KB";
+  const kb = bytes / 1024;
+  return kb < 1024 ? `${kb.toFixed(1)} KB` : `${(kb / 1024).toFixed(2)} MB`;
+}
+
+function renderResultCard({ isError, title, badge, meta = [], rawJson }) {
+  resultCard.classList.add("show");
+  resultCard.classList.toggle("error", Boolean(isError));
+
+  resultTitle.textContent = title;
+  resultBadge.textContent = badge;
+
+  resultGrid.innerHTML = meta
+    .map(
+      (item) => `
+        <div class="result-item">
+          <span>${item.label}</span>
+          <strong>${item.value}</strong>
+        </div>
+      `
+    )
+    .join("");
+
+  resultJson.textContent =
+    typeof rawJson === "string" ? rawJson : JSON.stringify(rawJson, null, 2);
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const token = tokenBox.value.trim();
+  const photo = document.getElementById("photoInput")?.files?.[0];
+  const qrFile = qrInput?.files?.[0];
+
+  if (!token) {
+    setStatus("আগে QR টোকেন দিন বা QR ছবি আপলোড করুন।");
+    tokenBox.focus();
+    return;
+  }
+
+  const fd = new FormData();
+  fd.append("qr_token", token);
+  if (qrFile) fd.append("qr_image", qrFile);
+  if (photo) fd.append("photo", photo);
+
+  const submitBtn = form.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+
+  try {
+    setStatus("Cloudflare Worker-এ পাঠানো হচ্ছে...");
+    const res = await fetch(API_URL, { method: "POST", body: fd });
+    const text = await res.text();
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { raw: text };
+    }
+
+    if (!res.ok || data.ok === false) {
+      const msg = data.message || `সাবমিট ব্যর্থ (${res.status})`;
+      setStatus(msg);
+      renderResultCard({
+        isError: true,
+        title: msg,
+        badge: `HTTP ${res.status}`,
+        meta: [{ label: "স্ট্যাটাস", value: "ব্যর্থ" }],
+        rawJson: data
+      });
+      return;
+    }
+
+    setStatus(data.message || "সফলভাবে সাবমিট হয়েছে।");
+    renderResultCard({
+      isError: false,
+      title: data.message || "সফলভাবে রিসিভ ও ভ্যালিডেট হয়েছে।",
+      badge: `HTTP ${res.status}`,
+      meta: [
+        { label: "টোকেন দৈর্ঘ্য", value: data.tokenLength ?? token.length },
+        { label: "QR ছবি", value: data.hasQrImage ? "যুক্ত আছে" : "নেই" },
+        { label: "ছবির নাম", value: data.photoName || photo?.name || "নেই" },
+        { label: "ছবির সাইজ", value: formatBytes(data.photoSize ?? photo?.size ?? 0) },
+        {
+          label: "সময়",
+          value: data.receivedAt
+            ? new Date(data.receivedAt).toLocaleString("bn-BD")
+            : new Date().toLocaleString("bn-BD")
+        }
+      ],
+      rawJson: data
+    });
+  } catch (err) {
+    setStatus("নেটওয়ার্ক বা CORS সমস্যা হয়েছে।");
+    renderResultCard({
+      isError: true,
+      title: "সার্ভারের সাথে সংযোগ করা যায়নি",
+      badge: "Network Error",
+      meta: [{ label: "বিস্তারিত", value: "CORS বা ইন্টারনেট যাচাই করুন" }],
+      rawJson: { error: String(err) }
+    });
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+});
