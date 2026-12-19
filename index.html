@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>abir - QR Verification</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #111827; }
@@ -48,6 +49,7 @@
       padding: 10px 12px; font-size: 14px; resize: vertical;
     }
     .hint { font-size: 12px; color: #6b7280; margin-top: 6px; margin-bottom: 14px; }
+    .status { font-size: 12px; margin-top: -8px; margin-bottom: 12px; color: #047857; font-weight: 600; }
     .dropzone {
       border: 2px dashed #9ca3af; border-radius: 12px; padding: 20px 14px;
       text-align: center; color: #4b5563; font-size: 13px; cursor: pointer;
@@ -74,7 +76,7 @@
       text-decoration: none; padding: 11px 16px; border-radius: 999px;
       font-weight: 700; font-size: 13px; box-shadow: 0 6px 16px rgba(0,0,0,0.18);
     }
-    .preview-img { max-width: 100%; max-height: 160px; margin-top: 10px; border-radius: 8px; display: none; }
+    .preview-img { max-width: 100%; max-height: 180px; margin-top: 10px; border-radius: 8px; display: none; margin-left: auto; margin-right: auto; }
   </style>
 </head>
 <body>
@@ -99,7 +101,8 @@
 
       <form id="verifyForm">
         <label for="token">QR টোকেন <span class="req">*</span></label>
-        <textarea id="token" placeholder="QR টোকেন পেস্ট করুন" required></textarea>
+        <textarea id="token" placeholder="QR টোকেন পেস্ট করুন অথবা নিচে QR ছবি দিলে অটো আসবে" required></textarea>
+        <div id="qrStatus" class="status"></div>
         <div class="hint">QR টোকেনটি সাধারণত বড় হয়, সম্পূর্ণ টোকেনটি পেস্ট করুন</div>
 
         <div class="dropzone" id="qrDrop">
@@ -131,15 +134,54 @@
     const qrDrop = document.getElementById('qrDrop');
     const qrFile = document.getElementById('qrFile');
     const qrPreview = document.getElementById('qrPreview');
+    const tokenInput = document.getElementById('token');
+    const qrStatus = document.getElementById('qrStatus');
     const chooseBtn = document.getElementById('chooseBtn');
     const photoFile = document.getElementById('photoFile');
     const fileName = document.getElementById('fileName');
+
+    function decodeQRFromImage(img) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const maxSide = 1200;
+      const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      if (typeof jsQR !== 'function') {
+        qrStatus.style.color = '#b45309';
+        qrStatus.textContent = 'QR রিডার লোড হয়নি—ইন্টারনেট চেক করে ম্যানুয়ালি টোকেন পেস্ট করুন।';
+        return;
+      }
+
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: 'attemptBoth'
+      });
+
+      if (code && code.data) {
+        tokenInput.value = code.data;
+        qrStatus.style.color = '#047857';
+        qrStatus.textContent = 'QR থেকে টোকেন অটো বসানো হয়েছে।';
+      } else {
+        qrStatus.style.color = '#dc2626';
+        qrStatus.textContent = 'এই QR ছবিটি স্পষ্টভাবে পড়া যায়নি—পরিষ্কার ছবি দিন বা টোকেন পেস্ট করুন।';
+      }
+    }
 
     qrDrop.addEventListener('click', () => qrFile.click());
     qrFile.addEventListener('change', () => {
       const f = qrFile.files[0];
       if (!f) return;
-      qrPreview.src = URL.createObjectURL(f);
+      const url = URL.createObjectURL(f);
+      qrStatus.style.color = '#4b5563';
+      qrStatus.textContent = 'QR স্ক্যান হচ্ছে...';
+      qrPreview.onload = () => {
+        decodeQRFromImage(qrPreview);
+        URL.revokeObjectURL(url);
+      };
+      qrPreview.src = url;
       qrPreview.style.display = 'block';
     });
 
